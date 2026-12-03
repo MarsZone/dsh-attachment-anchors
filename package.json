@@ -1,0 +1,56 @@
+{
+  "name": "dsh-attachment-anchors",
+  "version": "0.2.0",
+  "description": "Writes a numbered text anchor into the composer draft for every image pasted or dropped, and shows a numbered strip for the draft's current attachments.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mars",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "composer",
+    "attachment",
+    "image"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/USER/dsh-attachment-anchors.git"
+  },
+  "homepage": "https://github.com/USER/dsh-attachment-anchors#readme",
+  "bugs": {
+    "url": "https://github.com/USER/dsh-attachment-anchors/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./icon-180.png": "./icon-180.png"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "icon-180.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+    }
+  }
+}

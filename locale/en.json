@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Attachment anchors",
+    "description": "Writes a numbered text anchor into the draft for every image pasted or dropped into the composer, so a later reference such as \"the second image\" resolves without guesswork.",
+    "detail": "docs/DETAIL.md"
+  }
+}
