@@ -21,6 +21,12 @@ caret, which is the quick way to fix a number after an attachment was removed.
 dsh plugin --profile <profile> add dsh-attachment-anchors
 ```
 
+Straight from the repository (no npm release needed):
+
+```sh
+dsh plugin --profile <profile> add github:MarsZone/dsh-attachment-anchors
+```
+
 In DSH Desktop, install it from **Plugins → Add plugin**. Requires DSH
 `0.2.2-rc.1` or newer; the client half is Web-only.
 
