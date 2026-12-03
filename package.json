@@ -15,11 +15,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/USER/dsh-attachment-anchors.git"
+    "url": "git+https://github.com/MarsZone/dsh-attachment-anchors.git"
   },
-  "homepage": "https://github.com/USER/dsh-attachment-anchors#readme",
+  "homepage": "https://github.com/MarsZone/dsh-attachment-anchors#readme",
   "bugs": {
-    "url": "https://github.com/USER/dsh-attachment-anchors/issues"
+    "url": "https://github.com/MarsZone/dsh-attachment-anchors/issues"
   },
   "exports": {
     ".": "./index.js",
@@ -46,11 +46,15 @@
     "access": "public"
   },
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }
