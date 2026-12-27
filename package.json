@@ -1,6 +1,6 @@
 {
   "name": "dsh-attachment-anchors",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Writes a numbered text anchor into the composer draft for every image pasted or dropped, and shows a numbered strip for the draft's current attachments.",
   "type": "module",
   "license": "MIT",
@@ -40,7 +40,7 @@
     "LICENSE"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+    "dsh": "^0.4.0-rc.1"
   },
   "publishConfig": {
     "access": "public"

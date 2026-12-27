@@ -40,8 +40,17 @@ const STRINGS = {
   },
 }
 
+/** Client Session-service source label for the draft hold; visible through `retainInfo`. */
+const HOLD_SOURCE = 'attachmentAnchorsDraft'
+
 /** @param {InputState} state - live composer input state. @returns {number} admitted attachment count. */
 const selectAttachmentCount = state => state.attachmentIds.length
+
+/** @param {object} state - live Session snapshot. @returns {boolean} whether the Session was removed. */
+const selectRemoved = state => state.removed === true
+
+/** Fallback for hosts whose standard props omit `useSession`; never calls a Hook. */
+const useNoSession = () => false
 
 /**
  * Browser image files of one paste or drop payload, in payload order.
@@ -58,14 +67,7 @@ function imageFilesOf(list) {
   return files
 }
 
-/**
- * Resolve one string seat without letting a missing dictionary blank the UI.
- * @param {(key: string, values?: object) => string} t - slot locale seat, when present.
- * @param {string} key - dictionary key.
- * @param {string} fallback - literal used when the seat is absent or empty.
- * @param {object} [values] - interpolation values.
- * @returns {string} display text.
- */
+/** Resolve one localized seat without letting a missing dictionary blank the UI. */
 function localize(t, key, fallback, values) {
   if (typeof t !== 'function') return fallback
   try {
@@ -73,6 +75,77 @@ function localize(t, key, fallback, values) {
     return typeof text === 'string' && text !== '' && text !== key ? text : fallback
   } catch (error) {
     return fallback
+  }
+}
+
+/**
+ * Keep one Session reference per Session whose draft still carries attachments.
+ *
+ * DSH 0.2.2-rc.5 retires a Session scope as soon as its last retaining view
+ * goes away, and that teardown releases the composer shell together with the
+ * draft's image files and preview URLs: the text draft survives a Session
+ * switch, the images do not. Holding a reference of our own keeps the shell
+ * alive while images are waiting to be sent; the hold is dropped as soon as
+ * the draft no longer has attachments, the Session leaves the catalog, or the
+ * plugin unloads. `connection: false` is inert on rc.5, and newer hosts that
+ * implement the draft hold themselves use it to skip the event stream.
+ *
+ * @param {object} sessions - the Client `ctx.sessions` service.
+ * @returns {{ sync: (sessionId: string | undefined, count: number, removed: boolean) => void, releaseMissing: (listed: object) => void, releaseAll: () => void }}
+ */
+function createDraftHold(sessions) {
+  /** @type {Map<string, { ready?: Promise<unknown>, release: () => void }>} */
+  const held = new Map()
+
+  /** @param {string} sessionId - Session whose reference should be released. */
+  const release = sessionId => {
+    const reference = held.get(sessionId)
+    if (reference === undefined) return
+    held.delete(sessionId)
+    try {
+      reference.release()
+    } catch (error) {
+      console.info('[attachment-anchors] draft hold release skipped: ' + error)
+    }
+  }
+
+  /** @param {string} sessionId - Session whose draft has attachments. */
+  const hold = sessionId => {
+    if (held.has(sessionId)) return
+    try {
+      const reference = sessions.retain(sessionId, { source: HOLD_SOURCE, connection: false })
+      held.set(sessionId, reference)
+      // A failed initial open leaves nothing to hold; forget the reference so
+      // a later render can try again.
+      Promise.resolve(reference.ready).catch(() => {
+        if (held.get(sessionId) === reference) release(sessionId)
+      })
+    } catch (error) {
+      console.info('[attachment-anchors] draft hold skipped: ' + error)
+    }
+  }
+
+  return {
+    /**
+     * Reconcile one Session's hold with its live draft.
+     * @param {string | undefined} sessionId - current Session, absent outside a Session.
+     * @param {number} count - admitted attachment count.
+     * @param {boolean} removed - whether the Session was removed.
+     */
+    sync(sessionId, count, removed) {
+      if (sessionId === undefined || sessionId === '') return
+      if (count > 0 && removed !== true) hold(sessionId)
+      else release(sessionId)
+    },
+    /** @param {object} listed - the Session-list `byId` map. */
+    releaseMissing(listed) {
+      for (const sessionId of [...held.keys()]) {
+        if (listed[sessionId] === undefined) release(sessionId)
+      }
+    },
+    releaseAll() {
+      for (const sessionId of [...held.keys()]) release(sessionId)
+    },
   }
 }
 
@@ -127,13 +200,24 @@ window.__ModuleLoader__.load({
      * number per attachment in draft order.
      */
     function AnchorsInner(props) {
-      const { useInput, inputActions, t } = props
+      const { useInput, inputActions, useSession, sessionId, hold, t } = props
       const attached = useInput(selectAttachmentCount)
+      // The dock slot supplies `useSession`; keep the component usable on hosts
+      // that only provide the input props.
+      const useRemoved = typeof useSession === 'function' ? useSession : useNoSession
+      const removed = useRemoved(selectRemoved)
       const actionsRef = React.useRef(inputActions)
       const countRef = React.useRef(attached)
 
       actionsRef.current = inputActions
       countRef.current = attached
+
+      // Deliberately no cleanup: unmounting here means the user switched away,
+      // and the whole point of the hold is to outlive that switch. It is
+      // released by the next mounted sync, by catalog removal, or by unload.
+      React.useEffect(() => {
+        if (hold !== undefined) hold.sync(sessionId, attached, removed)
+      }, [hold, sessionId, attached, removed])
 
       React.useEffect(() => {
         const doc = document
@@ -155,7 +239,7 @@ window.__ModuleLoader__.load({
           try {
             const span = actions.captureInsertion()
             const inserted = actions.insertText(`${anchors.join(' ')} `, span)
-            if (!inserted) console.info(`[attachment-anchors] skipped ${anchors.join(' ')}`)
+            console.info(`[attachment-anchors] ${inserted ? 'added' : 'skipped'} ${anchors.join(' ')}`)
           } catch (error) {
             // A changed draft or a locked editor is not worth disturbing the composer for.
             console.info('[attachment-anchors] skipped: ' + error)
@@ -235,17 +319,25 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'sessions', 'locale'],
       apply(ctx) {
         if (ctx.locale && typeof ctx.locale.register === 'function') {
           ctx.effect(() => ctx.locale.register(NS, STRINGS), 'attachment-anchors: dictionaries')
         }
+        const hold = createDraftHold(ctx.sessions)
+        ctx.effect(() => () => hold.releaseAll(), 'attachment-anchors: draft holds')
+        ctx.effect(() => {
+          const unsubscribe = ctx.sessions.list.subscribe(() => {
+            hold.releaseMissing(ctx.sessions.list.getSnapshot().byId)
+          })
+          return unsubscribe
+        }, 'attachment-anchors: draft hold catalog')
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
           id: 'attachment-anchors',
           order: 90,
           locale: NS,
-        }, AttachmentAnchors))
+        }, props => React.createElement(AttachmentAnchors, { ...props, hold })))
       },
     }
   },
