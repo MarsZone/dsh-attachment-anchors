@@ -20,105 +20,105 @@
  *   - `inputActions.captureInsertion()` + `insertText(text, span)`
  */
 
-/** Time allowed for the composer to admit the pasted files before counting them. */
-const SETTLE_MS = 250
-
-/** Client dictionary namespace; also the slot's locale seat. */
-const NS = 'attachment-anchors'
-
-/** Composer-dock strings; the anchor text itself stays Chinese, as it is data. */
-const STRINGS = {
-  zh: {
-    label: '附图',
-    pill: '第 {n} 张附件：点击把【附图{n}】写进草稿',
-    aria: '第 {n} 张附件',
-  },
-  en: {
-    label: 'Fig.',
-    pill: 'Attachment {n} — click to insert its anchor',
-    aria: 'Attachment {n}',
-  },
-}
-
-/** @param {InputState} state - live composer input state. @returns {number} admitted attachment count. */
-const selectAttachmentCount = state => state.attachmentIds.length
-
-/**
- * Browser image files of one paste or drop payload, in payload order.
- * @param {FileList | undefined} list - clipboard or data-transfer files.
- * @returns {File[]} files whose media type is an image.
- */
-function imageFilesOf(list) {
-  const files = []
-  if (!list) return files
-  for (const file of list) {
-    if (!file || typeof file.name !== 'string') continue
-    if ((file.type || '').startsWith('image/')) files.push(file)
-  }
-  return files
-}
-
-/**
- * Resolve one string seat without letting a missing dictionary blank the UI.
- * @param {(key: string, values?: object) => string} t - slot locale seat, when present.
- * @param {string} key - dictionary key.
- * @param {string} fallback - literal used when the seat is absent or empty.
- * @param {object} [values] - interpolation values.
- * @returns {string} display text.
- */
-function localize(t, key, fallback, values) {
-  if (typeof t !== 'function') return fallback
-  try {
-    const text = t(key, values)
-    return typeof text === 'string' && text !== '' && text !== key ? text : fallback
-  } catch (error) {
-    return fallback
-  }
-}
-
-/**
- * Styles ride the component so unmounting removes them; every color and radius
- * is a host theme token with a literal fallback, matching the dock's stats
- * pills.
- */
-const STRIP_CSS = `
-[data-attachment-anchors] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
-  line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
-}
-[data-attachment-anchors] > [data-attachment-anchors-label] {
-  color: var(--dsw-alias-label-tertiary, #9aa0a6);
-}
-[data-attachment-anchors] > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  padding: 1px 6px;
-  border: none;
-  border-radius: var(--dsw-radius-sm, 4px);
-  background: transparent;
-  color: var(--dsw-alias-label-tertiary, #9aa0a6);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  line-height: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  [data-attachment-anchors] > button:hover {
-    background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.12));
-    color: var(--dsw-alias-label-secondary, #61666d);
-  }
-}
-`
-
 window.__ModuleLoader__.load({
   id: 'dsh-attachment-anchors',
   factory(require) {
+    /** Time allowed for the composer to admit the pasted files before counting them. */
+    const SETTLE_MS = 250
+
+    /** Client dictionary namespace; also the slot's locale seat. */
+    const NS = 'attachment-anchors'
+
+    /** Composer-dock strings; the anchor text itself stays Chinese, as it is data. */
+    const STRINGS = {
+      zh: {
+        label: '附图',
+        pill: '第 {n} 张附件：点击把【附图{n}】写进草稿',
+        aria: '第 {n} 张附件',
+      },
+      en: {
+        label: 'Fig.',
+        pill: 'Attachment {n} — click to insert its anchor',
+        aria: 'Attachment {n}',
+      },
+    }
+
+    /** @param {InputState} state - live composer input state. @returns {number} admitted attachment count. */
+    const selectAttachmentCount = state => state.attachmentIds.length
+
+    /**
+     * Browser image files of one paste or drop payload, in payload order.
+     * @param {FileList | undefined} list - clipboard or data-transfer files.
+     * @returns {File[]} files whose media type is an image.
+     */
+    function imageFilesOf(list) {
+      const files = []
+      if (!list) return files
+      for (const file of list) {
+        if (!file || typeof file.name !== 'string') continue
+        if ((file.type || '').startsWith('image/')) files.push(file)
+      }
+      return files
+    }
+
+    /**
+     * Resolve one string seat without letting a missing dictionary blank the UI.
+     * @param {(key: string, values?: object) => string} t - slot locale seat, when present.
+     * @param {string} key - dictionary key.
+     * @param {string} fallback - literal used when the seat is absent or empty.
+     * @param {object} [values] - interpolation values.
+     * @returns {string} display text.
+     */
+    function localize(t, key, fallback, values) {
+      if (typeof t !== 'function') return fallback
+      try {
+        const text = t(key, values)
+        return typeof text === 'string' && text !== '' && text !== key ? text : fallback
+      } catch (error) {
+        return fallback
+      }
+    }
+
+    /**
+     * Styles ride the component so unmounting removes them; every color and radius
+     * is a host theme token with a literal fallback, matching the dock's stats
+     * pills.
+     */
+    const STRIP_CSS = `
+    [data-attachment-anchors] {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
+      line-height: calc(20px + var(--dsh-content-font-delta-secondary, 0px));
+    }
+    [data-attachment-anchors] > [data-attachment-anchors-label] {
+      color: var(--dsw-alias-label-tertiary, #9aa0a6);
+    }
+    [data-attachment-anchors] > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      padding: 1px 6px;
+      border: none;
+      border-radius: var(--dsw-radius-sm, 4px);
+      background: transparent;
+      color: var(--dsw-alias-label-tertiary, #9aa0a6);
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      line-height: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    @media (hover: hover) {
+      [data-attachment-anchors] > button:hover {
+        background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.12));
+        color: var(--dsw-alias-label-secondary, #61666d);
+      }
+    }
+    `
+
     const React = require('react')
 
     /**
